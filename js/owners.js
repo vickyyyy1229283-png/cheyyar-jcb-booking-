@@ -16,16 +16,12 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
-// HTML elements
 const ownerForm = document.getElementById("ownerForm");
 const ownerList = document.getElementById("ownerList");
 const saveBtn = document.getElementById("saveOwnerBtn");
-const backBtn = document.getElementById("backBtn");
-const logoutBtn = document.getElementById("logoutBtn");
 
 let currentUser = null;
 
-// Clean Indian mobile number
 function cleanIndianPhone(value) {
   let number = String(value || "").replace(/\D/g, "");
 
@@ -37,14 +33,9 @@ function cleanIndianPhone(value) {
     number = number.slice(1);
   }
 
-  if (!/^[6-9][0-9]{9}$/.test(number)) {
-    return null;
-  }
-
-  return number;
+  return /^[6-9][0-9]{9}$/.test(number) ? number : null;
 }
 
-// Authentication
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.location.href = "admin.html";
@@ -68,11 +59,7 @@ ownerForm.addEventListener("submit", async (event) => {
   const location = document.getElementById("ownerLocation").value.trim();
   const availability = document.getElementById("availability").value;
 
-  if (
-    name.length < 2 ||
-    !phone ||
-    location.length < 2
-  ) {
+  if (!name || !phone || !location) {
     alert("Please enter valid owner details.");
     return;
   }
@@ -85,18 +72,20 @@ ownerForm.addEventListener("submit", async (event) => {
       name,
       phone,
       location,
+      ownerName: name,
+      ownerPhone: phone,
+      ownerLocation: location,
       availability,
       createdAt: serverTimestamp()
     });
 
-    alert("JCB owner added successfully!");
-
+    alert("Owner added successfully!");
     ownerForm.reset();
     await loadOwners();
 
   } catch (error) {
-    console.error("Save owner error:", error);
-    alert("Unable to save owner: " + error.code);
+    console.error(error);
+    alert("Save failed: " + error.code);
 
   } finally {
     saveBtn.disabled = false;
@@ -116,132 +105,135 @@ async function loadOwners() {
     ownerList.replaceChildren();
 
     if (snapshot.empty) {
-      ownerList.textContent = "No JCB owners added yet.";
+      ownerList.textContent = "No JCB owners found.";
       return;
     }
 
     snapshot.forEach((ownerDoc) => {
       const data = ownerDoc.data();
 
-      const card = document.createElement("div");
+      const name = data.name || data.ownerName || "Owner";
+      const phone = data.phone || data.ownerPhone || "";
+      const location = data.location || data.ownerLocation || "";
+      const availability = data.availability || "Unknown";
 
+      const card = document.createElement("div");
       card.style.padding = "15px";
       card.style.margin = "12px 0";
       card.style.border = "1px solid #ccc";
       card.style.borderRadius = "10px";
 
       const title = document.createElement("h3");
-      title.textContent = data.name || "Owner";
+      title.textContent = name;
 
-      const phone = document.createElement("p");
-      phone.textContent = "Phone: " + (data.phone || "");
+      const phoneText = document.createElement("p");
+      phoneText.textContent = "Phone: " + phone;
 
-      const location = document.createElement("p");
-      location.textContent = "Location: " + (data.location || "");
+      const locationText = document.createElement("p");
+      locationText.textContent = "Location: " + location;
 
-      const availability = document.createElement("p");
-      availability.textContent =
-        "Availability: " + (data.availability || "Unknown");
+      const availabilityText = document.createElement("p");
+      availabilityText.textContent = "Availability: " + availability;
 
-      // WhatsApp button
+      // WhatsApp button - admin page only
       const whatsapp = document.createElement("a");
-      const phoneNumber = cleanIndianPhone(data.phone);
+      const cleanPhone = cleanIndianPhone(phone);
 
       whatsapp.textContent = "Contact on WhatsApp";
       whatsapp.style.display = "inline-block";
       whatsapp.style.padding = "10px 15px";
       whatsapp.style.margin = "5px";
       whatsapp.style.background = "#25D366";
-      whatsapp.style.color = "#ffffff";
+      whatsapp.style.color = "white";
       whatsapp.style.textDecoration = "none";
       whatsapp.style.borderRadius = "6px";
 
-      if (phoneNumber) {
-        whatsapp.href = "https://wa.me/91" + phoneNumber;
+      if (cleanPhone) {
+        whatsapp.href = "https://wa.me/91" + cleanPhone;
         whatsapp.target = "_blank";
         whatsapp.rel = "noopener noreferrer";
       } else {
         whatsapp.textContent = "Invalid WhatsApp number";
-        whatsapp.removeAttribute("href");
       }
 
-      // Edit button
+      // Edit
       const editBtn = document.createElement("button");
       editBtn.textContent = "Edit";
 
       editBtn.addEventListener("click", async () => {
-        const newName = prompt("Owner name:", data.name || "");
+        const newName = prompt("Owner name:", name);
         if (newName === null) return;
 
-        const newPhone = prompt("WhatsApp number:", data.phone || "");
+        const newPhone = prompt("WhatsApp number:", phone);
         if (newPhone === null) return;
 
-        const newLocation = prompt("JCB location:", data.location || "");
+        const newLocation = prompt("Location:", location);
         if (newLocation === null) return;
 
         const newAvailability = prompt(
-          "Availability: Available / Busy / Not Available",
-          data.availability || "Available"
+          "Available / Busy / Not Available:",
+          availability
         );
 
         if (newAvailability === null) return;
 
-        const cleanName = newName.trim();
-        const cleanPhone = cleanIndianPhone(newPhone);
-        const cleanLocation = newLocation.trim();
-        const cleanAvailability = newAvailability.trim();
+        const validPhone = cleanIndianPhone(newPhone);
+        const validName = newName.trim();
+        const validLocation = newLocation.trim();
+        const validAvailability = newAvailability.trim();
 
         if (
-          cleanName.length < 2 ||
-          !cleanPhone ||
-          cleanLocation.length < 2 ||
-          !["Available", "Busy", "Not Available"].includes(cleanAvailability)
+          validName.length < 2 ||
+          !validPhone ||
+          validLocation.length < 2 ||
+          !["Available", "Busy", "Not Available"].includes(validAvailability)
         ) {
-          alert("Invalid owner details.");
+          alert("Please enter valid details.");
           return;
         }
 
         try {
           await updateDoc(doc(db, "owners", ownerDoc.id), {
-            name: cleanName,
-            phone: cleanPhone,
-            location: cleanLocation,
-            availability: cleanAvailability
+            name: validName,
+            phone: validPhone,
+            location: validLocation,
+            ownerName: validName,
+            ownerPhone: validPhone,
+            ownerLocation: validLocation,
+            availability: validAvailability
           });
 
-          alert("Owner updated successfully!");
           await loadOwners();
+          alert("Owner updated!");
 
         } catch (error) {
-          console.error("Update error:", error);
-          alert("Owner update failed: " + error.code);
+          console.error(error);
+          alert("Update failed: " + error.code);
         }
       });
 
-      // Delete button
+      // Delete
       const deleteBtn = document.createElement("button");
       deleteBtn.textContent = "Delete";
 
       deleteBtn.addEventListener("click", async () => {
-        if (!confirm("Delete this JCB owner?")) return;
+        if (!confirm("Delete this owner?")) return;
 
         try {
           await deleteDoc(doc(db, "owners", ownerDoc.id));
-
-          alert("Owner deleted successfully!");
           await loadOwners();
 
         } catch (error) {
-          console.error("Delete error:", error);
+          console.error(error);
           alert("Delete failed: " + error.code);
         }
       });
 
       card.append(
         title,
-        phone,
-        location,
-        availability,
+        phoneText,
+        locationText,
+        availabilityText,
         whatsapp,
         editBtn,
         deleteBtn
@@ -251,22 +243,18 @@ async function loadOwners() {
     });
 
   } catch (error) {
-    console.error("Load owners error:", error);
-    ownerList.textContent = "Unable to load owners: " + error.code;
+    console.error("Owner loading error:", error);
+    ownerList.textContent = "Error loading owners: " + error.code;
   }
-}
+});
 
-// Back to dashboard
-if (backBtn) {
-  backBtn.addEventListener("click", () => {
-    window.location.href = "dashboard.html";
-  });
-}
+// Back
+document.getElementById("backBtn").addEventListener("click", () => {
+  window.location.href = "dashboard.html";
+});
 
 // Logout
-if (logoutBtn) {
-  logoutBtn.addEventListener("click", async () => {
-    await signOut(auth);
-    window.location.href = "admin.html";
-  });
-}
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await signOut(auth);
+  window.location.href = "admin.html";
+});
