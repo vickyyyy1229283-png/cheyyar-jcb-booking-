@@ -42,7 +42,7 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
-  currentUser = user;
+  currentUser = user; ownerList.textContent = "Admin verified. Loading JCB owners...";
   await loadOwners();
 });
 
