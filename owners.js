@@ -61,6 +61,7 @@ async function loadOwners() {
   ownerList.textContent = "Loading owners...";
 
   try {
+    ownerList.textContent = "Connecting to Firestore...";
     const snapshot = await getDocs(collection(db, "owners"));
 
     ownerList.replaceChildren();
