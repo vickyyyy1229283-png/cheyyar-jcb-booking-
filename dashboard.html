@@ -1,0 +1,40 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Cheyyar JCB Booking</title>
+  <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+  <section class="booking-section">
+    <div class="booking-container">
+
+      <h1>Admin Dashboard</h1>
+      <p>Cheyyar JCB Booking Management</p>
+
+      <button id="logoutBtn" type="button">Logout</button>
+      <button onclick="window.location.href='owners.html'">
+  Manage Owners
+      </button>
+
+      <hr>
+
+      <h2>Customer Booking Requests</h2>
+
+      <button id="refreshBtn" type="button">
+        Refresh Bookings
+      </button>
+
+      <div id="bookingList">
+        <p>Loading bookings...</p>
+      </div>
+
+    </div>
+  </section>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

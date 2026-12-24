@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JCB Owner Management</title>
+  <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+
+  <section class="booking-section">
+    <div class="booking-container">
+
+      <h1>JCB Owner Management</h1>
+      <p>Cheyyar JCB Booking - Admin Panel</p>
+
+      <button type="button" id="backBtn">Back to Dashboard</button>
+      <button type="button" id="logoutBtn">Logout</button>
+
+      <hr>
+
+      <h2>Add JCB Owner</h2>
+
+      <form id="ownerForm">
+
+        <label for="ownerName">Owner Name</label>
+        <input
+          type="text"
+          id="ownerName"
+          placeholder="Enter owner name"
+          required
+        >
+
+        <label for="ownerPhone">WhatsApp Number</label>
+        <input
+          type="tel"
+          id="ownerPhone"
+          placeholder="10 digit WhatsApp number"
+          maxlength="10"
+          required
+        >
+
+        <label for="ownerLocation">JCB Location</label>
+        <input
+          type="text"
+          id="ownerLocation"
+          placeholder="Enter JCB location"
+          required
+        >
+
+        <label for="availability">Availability</label>
+        <select id="availability" required>
+          <option value="Available">Available</option>
+          <option value="Busy">Busy</option>
+          <option value="Not Available">Not Available</option>
+        </select>
+
+        <button type="submit" id="saveOwnerBtn">
+          Save Owner
+        </button>
+
+      </form>
+
+      <hr>
+
+      <h2>Registered JCB Owners</h2>
+
+      <div id="ownerList">
+        Loading owners...
+      </div>
+
+    </div>
+  </section>
+
+  <script type="module" src="js/owners.js"></script>
+
+</body>
+</html>

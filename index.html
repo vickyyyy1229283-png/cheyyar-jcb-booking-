@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <title>Cheyyar JCB Booking</title>
+  <link rel="stylesheet" href="css/index.css">
+  <script type="module" src="js/index.js"></script>
+</head>
+<body>
+
+  <header>
+    <h2>🚜 Cheyyar JCB Booking</h2>
+    <p>Reliable JCB services near you</p>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Book Your JCB Easily</h1>
+      <p>Find and request JCB services in Cheyyar.</p>
+      <a href="#booking" class="btn">Book a JCB</a>
+    </section>
+
+    <section id="booking">
+      <h2>Booking Request</h2>
+
+      <form id="bookingForm">
+        <label>Your Name</label>
+        <input type="text" id="name" placeholder="Enter your name" required>
+
+        <label>Mobile Number</label>
+        <input type="tel" id="phone" placeholder="10-digit mobile number" pattern="[0-9]{10}" required>
+
+        <label>Location</label>
+        <input type="text" id="location" placeholder="Your work location" required>
+
+        <label>Work Details</label>
+        <textarea id="details" placeholder="Describe your JCB work" required></textarea>
+
+        <button type="submit">Send Booking Request</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Cheyyar JCB Booking</p>
+    <p>Connecting customers with JCB owners.</p>
+  </footer>
+
+</body>
+</html>
