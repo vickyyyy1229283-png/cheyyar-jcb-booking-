@@ -1,107 +1,63 @@
 
-import { auth, db } from "./firebase.js";
+import { db, auth } from "./firebase.js";
+
+import {
+  collection,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
 import {
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 
-import {
-  collection,
-  addDoc,
-  getDocs,
-  doc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-
 // HTML elements
 const ownerForm = document.getElementById("ownerForm");
 const ownerList = document.getElementById("ownerList");
-const saveBtn = document.getElementById("saveOwnerBtn");
 
-// Current admin
-let currentUser = null;
+const ownerName = document.getElementById("ownerName");
+const ownerPhone = document.getElementById("ownerPhone");
+const ownerLocation = document.getElementById("ownerLocation");
+const availability = document.getElementById("availability");
 
-// Convert phone number into Indian 10-digit number
-function cleanIndianPhone(value) {
-  let number = String(value || "").replace(/\D/g, "");
+const saveOwnerBtn = document.getElementById("saveOwnerBtn");
+const backBtn = document.getElementById("backBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+
+let editingOwnerId = null;
+
+// Clean Indian phone number
+function cleanIndianPhone(phone) {
+  let number = String(phone || "").replace(/\D/g, "");
 
   if (number.startsWith("91") && number.length === 12) {
-    number = number.slice(2);
+    number = number.substring(2);
   }
 
   if (number.startsWith("0") && number.length === 11) {
-    number = number.slice(1);
+    number = number.substring(1);
   }
 
-  if (!/^[6-9][0-9]{9}$/.test(number)) {
-    return null;
-  }
-
-  return number;
+  return /^[6-9]\d{9}$/.test(number) ? number : "";
 }
 
-// Admin authentication
+// Authentication check
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.location.href = "admin.html";
     return;
   }
 
-  currentUser = user;
   await loadOwners();
 });
 
-// Add owner
-ownerForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  if (!currentUser) return;
-
-  const name = document.getElementById("ownerName").value.trim();
-  const phone = cleanIndianPhone(
-    document.getElementById("ownerPhone").value
-  );
-  const location = document.getElementById("ownerLocation").value.trim();
-  const availability = document.getElementById("availability").value;
-
-  if (name.length < 2 || !phone || location.length < 2) {
-    alert("Please enter valid owner details.");
-    return;
-  }
-
-  saveBtn.disabled = true;
-  saveBtn.textContent = "Saving...";
-
-  try {
-    await addDoc(collection(db, "owners"), {
-      name,
-      phone,
-      location,
-      availability,
-      createdAt: serverTimestamp()
-    });
-
-    alert("JCB owner added successfully!");
-    ownerForm.reset();
-    await loadOwners();
-
-  } catch (error) {
-    console.error("Save owner error:", error);
-    alert("Unable to save owner. Please try again.");
-
-  } finally {
-    saveBtn.disabled = false;
-    saveBtn.textContent = "Save Owner";
-  }
-});
-
-// Display owners
+// Load owners
 async function loadOwners() {
-  if (!currentUser) return;
-
   ownerList.textContent = "Loading owners...";
 
   try {
@@ -117,39 +73,35 @@ async function loadOwners() {
     snapshot.forEach((ownerDoc) => {
       const data = ownerDoc.data();
 
+      const name = data.name || data.ownerName || "Owner";
+      const phone = data.phone || data.ownerPhone || "";
+      const location = data.location || data.ownerLocation || "";
+      const status = data.availability || "Not Available";
+
       const card = document.createElement("div");
+
       card.style.padding = "15px";
       card.style.margin = "12px 0";
       card.style.border = "1px solid #ccc";
       card.style.borderRadius = "10px";
 
       const title = document.createElement("h3");
-      title.textContent = data.name || "Owner";
+      title.textContent = name;
 
-      const phone = document.createElement("p");
-      phone.textContent = "WhatsApp: " + data.phone;
+      const phoneText = document.createElement("p");
+      phoneText.textContent = "WhatsApp: " + phone;
 
-      const location = document.createElement("p");
-      location.textContent = "Location: " + data.location;
+      const locationText = document.createElement("p");
+      locationText.textContent = "Location: " + location;
 
-      const availability = document.createElement("p");
-      availability.textContent = "Availability: " + data.availability;
+      const statusText = document.createElement("p");
+      statusText.textContent = "Availability: " + status;
 
-      // WhatsApp contact link
-      const phoneNumber = cleanIndianPhone(data.phone);
+      // WhatsApp button
+      const phoneNumber = cleanIndianPhone(phone);
 
       const whatsapp = document.createElement("a");
       whatsapp.textContent = "Contact on WhatsApp";
-
-      if (phoneNumber) {
-         whatsapp.href =
-      whatsapp.href = "https://wa.me/91" + phoneNumber;
-      whatsapp.target = "_blank";
-      whatsapp.rel = "noopener noreferrer";
-      } else {
-        whatsapp.textContent = "Invalid WhatsApp number";
-      }
-
       whatsapp.style.display = "inline-block";
       whatsapp.style.padding = "10px";
       whatsapp.style.margin = "5px";
@@ -158,80 +110,62 @@ async function loadOwners() {
       whatsapp.style.textDecoration = "none";
       whatsapp.style.borderRadius = "6px";
 
-      // Edit owner
+      if (phoneNumber) {
+        whatsapp.href = "https://wa.me/91" + phoneNumber;
+        whatsapp.target = "_blank";
+        whatsapp.rel = "noopener noreferrer";
+      } else {
+        whatsapp.textContent = "Invalid WhatsApp Number";
+        whatsapp.style.background = "#999";
+        whatsapp.removeAttribute("href");
+      }
+
+      // Edit button
       const editBtn = document.createElement("button");
       editBtn.textContent = "Edit";
+      editBtn.type = "button";
 
-      editBtn.addEventListener("click", async () => {
-        const newName = prompt("Owner name:", data.name);
-        if (newName === null) return;
+      editBtn.addEventListener("click", () => {
+        ownerName.value = name;
+        ownerPhone.value = phone;
+        ownerLocation.value = location;
+        availability.value = status;
 
-        const newPhoneInput = prompt("WhatsApp number:", data.phone);
-        if (newPhoneInput === null) return;
+        editingOwnerId = ownerDoc.id;
+        saveOwnerBtn.textContent = "Update Owner";
 
-        const newLocation = prompt("JCB location:", data.location);
-        if (newLocation === null) return;
-
-        const newAvailability = prompt(
-          "Availability: Available / Busy / Not Available",
-          data.availability
-        );
-
-        if (newAvailability === null) return;
-
-        const cleanName = newName.trim();
-        const cleanPhone = cleanIndianPhone(newPhoneInput);
-        const cleanLocation = newLocation.trim();
-        const cleanAvailability = newAvailability.trim();
-
-        if (
-          cleanName.length < 2 ||
-          !cleanPhone ||
-          cleanLocation.length < 2 ||
-          !["Available", "Busy", "Not Available"].includes(cleanAvailability)
-        ) {
-          alert("Invalid owner details.");
-          return;
-        }
-
-        try {
-          await updateDoc(doc(db, "owners", ownerDoc.id), {
-            name: cleanName,
-            phone: cleanPhone,
-            location: cleanLocation,
-            availability: cleanAvailability
-          });
-
-          await loadOwners();
-
-        } catch (error) {
-          console.error("Update owner error:", error);
-          alert("Owner update failed.");
-        }
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
       });
 
-      // Delete owner
+      // Delete button
       const deleteBtn = document.createElement("button");
       deleteBtn.textContent = "Delete";
+      deleteBtn.type = "button";
 
       deleteBtn.addEventListener("click", async () => {
-        if (!confirm("Delete this JCB owner?")) return;
+        const confirmDelete = confirm(
+          "Are you sure you want to delete this owner?"
+        );
+
+        if (!confirmDelete) return;
 
         try {
           await deleteDoc(doc(db, "owners", ownerDoc.id));
           await loadOwners();
-
         } catch (error) {
-          console.error("Delete owner error:", error);
-          alert("Delete failed.");
+          console.error(error);
+          alert("Unable to delete owner. Please try again.");
         }
       });
 
       card.append(
         title,
-        phone,
-        location,
-        availability,
+        phoneText,
+        locationText,
+        statusText,
         whatsapp,
         editBtn,
         deleteBtn
@@ -241,18 +175,97 @@ async function loadOwners() {
     });
 
   } catch (error) {
-    console.error("Load owners error:", error);
-    ownerList.textContent = "Unable to load owners.";
+    console.error("Owner loading error:", error);
+
+    ownerList.textContent =
+      "Error loading owners: " + error.code;
   }
 }
 
-// Back to dashboard
-document.getElementById("backBtn").addEventListener("click", () => {
-  window.location.href = "dashboard.html";
+// Add or update owner
+ownerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const name = ownerName.value.trim();
+  const phone = cleanIndianPhone(ownerPhone.value);
+  const location = ownerLocation.value.trim();
+  const status = availability.value;
+
+  if (!name || !phone || !location) {
+    alert("Please enter all owner details correctly.");
+    return;
+  }
+
+  saveOwnerBtn.disabled = true;
+  saveOwnerBtn.textContent = "Saving...";
+
+  try {
+    const ownerData = {
+      name: name,
+      phone: phone,
+      location: location,
+      ownerName: name,
+      ownerPhone: phone,
+      ownerLocation: location,
+      availability: status
+    };
+
+    if (editingOwnerId) {
+      await updateDoc(
+        doc(db, "owners", editingOwnerId),
+        ownerData
+      );
+
+      alert("Owner updated successfully!");
+      editingOwnerId = null;
+
+    } else {
+      ownerData.createdAt = serverTimestamp();
+
+      await addDoc(
+        collection(db, "owners"),
+        ownerData
+      );
+
+      alert("New owner added successfully!");
+    }
+
+    ownerForm.reset();
+    saveOwnerBtn.textContent = "Save Owner";
+
+    await loadOwners();
+
+  } catch (error) {
+    console.error("Save owner error:", error);
+    alert("Unable to save owner: " + error.code);
+
+  } finally {
+    saveOwnerBtn.disabled = false;
+
+    if (editingOwnerId) {
+      saveOwnerBtn.textContent = "Update Owner";
+    } else {
+      saveOwnerBtn.textContent = "Save Owner";
+    }
+  }
 });
 
+// Back to dashboard
+if (backBtn) {
+  backBtn.addEventListener("click", () => {
+    window.location.href = "dashboard.html";
+  });
+}
+
 // Logout
-document.getElementById("logoutBtn").addEventListener("click", async () => {
-  await signOut(auth);
-  window.location.href = "admin.html";
-});
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    try {
+      await signOut(auth);
+      window.location.href = "admin.html";
+    } catch (error) {
+      console.error(error);
+      alert("Logout failed. Please try again.");
+    }
+  });
+}
