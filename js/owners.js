@@ -19,6 +19,7 @@ import {
 const ownerForm = document.getElementById("ownerForm");
 const ownerList = document.getElementById("ownerList");
 ownerList.textContent = "JAVASCRIPT WORKING";
+alert("OWNERS JS LOADED");
 const saveBtn = document.getElementById("saveOwnerBtn");
 
 let currentUser = null;
