@@ -253,7 +253,8 @@ async function loadOwners() {
 
   } catch (error) {
     console.error("Owner loading error:", error);
-    ownerList.textContent = "Error loading owners: " + error.code;
+    ownerList.textContent =
+  "ERROR: " + (error.code || error.message);
   }
 });
 
