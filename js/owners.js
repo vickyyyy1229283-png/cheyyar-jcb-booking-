@@ -101,7 +101,15 @@ async function loadOwners() {
   ownerList.textContent = "Loading owners...";
 
   try {
-    const snapshot = await getDocs(collection(db, "owners"));
+    const snapshot = await Promise.race([
+  getDocs(collection(db, "owners")),
+  new Promise((_, reject) =>
+    setTimeout(
+      () => reject(new Error("FIRESTORE TIMEOUT")),
+      15000
+    )
+  )
+]);
 
     ownerList.replaceChildren();
 
