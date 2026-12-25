@@ -98,7 +98,7 @@ ownerForm.addEventListener("submit", async (event) => {
 async function loadOwners() {
   if (!currentUser) return;
 
-  ownerList.textContent = "Loading owners...";
+  ownerList.textContent = "LOAD FUNCTION RUNNING";
 
   try {
     const snapshot = await Promise.race([
